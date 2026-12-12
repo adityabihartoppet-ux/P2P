@@ -3,455 +3,1914 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>P2P Pro Workspace v3</title>
+    <title>P2P Pro Workspace v4</title>
+    <!-- PeerJS library for WebRTC signaling -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         :root {
-            --primary: #4f46e5; --primary-hover: #4338ca; --success: #16a34a; 
-            --danger: #dc2626; --warning: #d97706; --bg: #f3f4f6; --border: #e5e7eb;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --success: #16a34a;
+            --success-hover: #15803d;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --warning: #d97706;
+            --warning-hover: #b45309;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --bg: #f1f5f9;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
         }
-        * { box-sizing: border-box; }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0; padding: 15px; background-color: var(--bg);
-            display: flex; flex-direction: column; align-items: center; overflow-x: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            margin: 0;
+            padding: 14px;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            min-height: 100vh;
         }
-        .header { text-align: center; margin-bottom: 15px; color: #1f2937; }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 14px;
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-size: 1.35rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--warning);
+            transition: background 0.3s;
+        }
+
+        .status-dot.online { background: var(--success); }
+        .status-dot.error { background: var(--danger); }
+
+        /* Security Warning Banner (shown only on non-HTTPS / file://) */
+        .security-banner {
+            display: none;
+            width: 100%;
+            max-width: 1120px;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        /* Connection Bar */
         .connection-panel {
-            background: white; padding: 15px 20px; border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px;
-            display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center;
-            width: 100%; max-width: 900px;
+            background: var(--surface);
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 18px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 1120px;
         }
-        input, button { padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; }
-        input:focus { border-color: var(--primary); }
-        button { background-color: var(--primary); color: white; border: none; cursor: pointer; font-weight: 600; transition: all 0.2s; }
-        button:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+
+        .id-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface-alt);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        #myId {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--warning);
+            user-select: all;
+        }
+
+        .divider {
+            width: 1px;
+            height: 28px;
+            background: var(--border);
+            margin: 0 4px;
+        }
+
+        @media (max-width: 640px) {
+            .divider { display: none; }
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            background: var(--surface);
+            color: var(--text);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+
+        button {
+            padding: 9px 13px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            background-color: var(--primary);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background-color 0.18s, transform 0.12s, opacity 0.2s;
+            user-select: none;
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-primary { background-color: var(--primary); }
+        .btn-primary:hover { background-color: var(--primary-hover); }
         .btn-success { background-color: var(--success); }
+        .btn-success:hover { background-color: var(--success-hover); }
         .btn-danger { background-color: var(--danger); }
-        .btn-warning { background-color: var(--warning); color: white; }
-
-        .main-container { display: grid; grid-template-columns: 1fr; gap: 20px; width: 100%; max-width: 1000px; }
-        @media(min-width: 768px) { .main-container { grid-template-columns: 2fr 1fr; } }
-
-        .card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
-        
-        /* Canvas Tools */
-        .toolbar { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; flex-wrap: wrap; background: #f8fafc; padding: 10px; border-radius: 8px;}
-        #canvasViewport {
-            width: 100%; height: 50vh; min-height: 400px; overflow: hidden;
-            position: relative; border: 2px solid var(--border); border-radius: 8px;
-            background-color: #e9ecef; touch-action: none; cursor: crosshair;
+        .btn-danger:hover { background-color: var(--danger-hover); }
+        .btn-warning { background-color: var(--warning); }
+        .btn-warning:hover { background-color: var(--warning-hover); }
+        .btn-neutral {
+            background-color: var(--surface-alt);
+            color: var(--text);
+            border: 1px solid var(--border);
         }
-        #drawCanvas { position: absolute; top: 0; left: 0; background-color: #fff; transform-origin: 0 0; box-shadow: 0 0 15px rgba(0,0,0,0.05); }
+        .btn-neutral:hover { background-color: #e2e8f0; }
+        .btn-tool-active {
+            background-color: var(--primary) !important;
+            color: #ffffff !important;
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
 
-        /* Media & Chat */
-        .media-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
-        .video-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-        video { width: 100%; max-width: 160px; border-radius: 8px; background-color: #000; object-fit: cover; border: 2px solid var(--border); }
-        video.flipped { transform: scaleX(-1); }
+        /* Main Layout */
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+            width: 100%;
+            max-width: 1120px;
+        }
 
-        /* Chat */
-        #chatBox { height: 200px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fafafa; }
-        .chat-msg { margin: 6px 0; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
-        .chat-msg.me { color: var(--primary); }
-        .chat-msg.peer { color: var(--success); }
-        .chat-msg.system { color: #6b7280; font-style: italic; font-size: 12px; text-align: center; }
-        .chat-input-row { display: flex; gap: 8px; }
-        .chat-input-row input { flex: 1; }
+        @media (min-width: 900px) {
+            .main-container {
+                grid-template-columns: 1.85fr 1fr;
+                align-items: start;
+            }
+        }
 
-        /* Files */
-        #fileList { list-style: none; padding: 0; margin-top: 15px; max-height: 150px; overflow-y: auto; }
-        #fileList li { padding: 10px; border-bottom: 1px solid var(--border); font-size: 13px; background: #f8fafc; border-radius: 6px; margin-bottom: 5px; }
-        .progress { height: 6px; background: #e2e8f0; border-radius: 3px; margin-top: 8px; overflow: hidden; }
-        .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.2s; }
-        a { color: var(--primary); text-decoration: none; font-weight: bold; }
+        .card {
+            background: var(--surface);
+            padding: 15px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text);
+        }
+
+        /* Canvas Toolbar & Viewport */
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: var(--surface-alt);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .tool-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .color-input {
+            width: 34px;
+            height: 34px;
+            padding: 2px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            background: #fff;
+        }
+
+        .size-slider {
+            width: 85px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .size-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            min-width: 32px;
+        }
+
+        .zoom-indicator {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            min-width: 44px;
+            text-align: center;
+        }
+
+        #canvasViewport {
+            width: 100%;
+            height: 58vh;
+            min-height: 380px;
+            overflow: hidden;
+            position: relative;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background-color: #e2e8f0;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 18px 18px;
+            /* Critical for mobile finger drawing & disabling browser gestures */
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            cursor: crosshair;
+        }
+
+        #canvasViewport.pan-mode {
+            cursor: grab;
+        }
+
+        #canvasViewport.pan-mode:active {
+            cursor: grabbing;
+        }
+
+        #drawCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: #ffffff;
+            transform-origin: 0 0;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.14);
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .canvas-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        /* Media Section */
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .media-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+        }
+
+        .video-tile {
+            position: relative;
+            background: #0f172a;
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 16 / 10;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-tile video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            background: #0f172a;
+        }
+
+        .video-tile video.screen-video {
+            object-fit: contain;
+            background: #000000;
+        }
+
+        .video-tile video.flipped {
+            transform: scaleX(-1);
+        }
+
+        .video-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 12px;
+            gap: 4px;
+            pointer-events: none;
+            background: #0f172a;
+        }
+
+        .video-label {
+            position: absolute;
+            bottom: 6px;
+            left: 6px;
+            background: rgba(15, 23, 42, 0.72);
+            color: #ffffff;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            max-width: calc(100% - 42px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .video-fs-btn {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            padding: 4px 7px;
+            font-size: 11px;
+            background: rgba(15, 23, 42, 0.75);
+            color: #fff;
+            border-radius: 6px;
+        }
+
+        .video-fs-btn:hover {
+            background: rgba(79, 70, 229, 0.9);
+        }
+
+        /* Chat Section */
+        #chatBox {
+            height: 210px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: var(--surface-alt);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chat-msg {
+            font-size: 13px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            padding: 7px 10px;
+            border-radius: 8px;
+            max-width: 92%;
+        }
+
+        .chat-msg.me {
+            align-self: flex-end;
+            background: #eef2ff;
+            color: #312e81;
+            border: 1px solid #c7d2fe;
+        }
+
+        .chat-msg.peer {
+            align-self: flex-start;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .chat-msg.system {
+            align-self: center;
+            background: transparent;
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 12px;
+            padding: 2px 6px;
+            text-align: center;
+        }
+
+        .chat-meta {
+            font-size: 11px;
+            margin-bottom: 2px;
+            opacity: 0.78;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* File Transfer Section */
+        .file-input-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .file-input-row input[type="file"] {
+            flex: 1;
+            min-width: 0;
+            font-size: 13px;
+            padding: 7px;
+        }
+
+        #fileList {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0 0 0;
+            max-height: 165px;
+            overflow-y: auto;
+        }
+
+        #fileList li {
+            padding: 10px;
+            border: 1px solid var(--border);
+            font-size: 13px;
+            background: var(--surface-alt);
+            border-radius: 8px;
+            margin-bottom: 6px;
+        }
+
+        .file-status {
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .progress {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            margin-top: 7px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.15s ease;
+        }
+
+        #fileList a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        #fileList a:hover {
+            text-decoration: underline;
+        }
+
+        /* Toast Notifications (Replaces alert/confirm) */
+        #toastContainer {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 340px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: #1e293b;
+            color: #ffffff;
+            padding: 11px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+            border-left: 4px solid var(--primary);
+            animation: slideIn 0.25s ease;
+            pointer-events: auto;
+            line-height: 1.4;
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.warning { border-left-color: var(--warning); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
 <body>
 
+    <!-- Header -->
     <div class="header">
-        <h2>🚀 P2P Pro Workspace</h2>
+        <h2>🚀 P2P Pro Workspace <span style="font-size:12px; background:#e0e7ff; color:#4338ca; padding:2px 8px; border-radius:999px;">v4</span></h2>
+        <div class="status-badge">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Connecting to server...</span>
+        </div>
     </div>
 
+    <!-- Security Notice if opened via file:// or plain HTTP -->
+    <div id="securityBanner" class="security-banner">
+        ⚠️ <strong>Note:</strong> Aap ye page secure context (HTTPS / localhost) ke bina open kar rahe hain. Browser security ki wajah se <strong>Mic, Camera aur Screen Share</strong> sirf <code>https://</code> ya <code>localhost</code> par hi kaam karte hain.
+    </div>
+
+    <!-- Connection Controls -->
     <div class="connection-panel">
-        <div><strong>Your ID:</strong> <span id="myId" style="font-family: monospace; font-size: 16px;">Loading...</span></div>
-        <button onclick="copyMyId()" class="btn-warning" title="Copy to Clipboard">📋 Copy</button>
-        <div style="width: 2px; height: 30px; background: var(--border); margin: 0 10px;"></div>
-        <input type="text" id="peerIdInput" placeholder="Enter Friend's ID">
-        <button onclick="connectToPeer()">🔗 Connect</button>
-        <div>👥 <span id="connectionCount" style="font-weight: bold; color: var(--primary);">0</span> Connected</div>
+        <div class="id-box">
+            <strong>Your ID:</strong>
+            <span id="myId">Loading...</span>
+        </div>
+        <button onclick="copyMyId()" class="btn-warning" title="Copy ID">📋 Copy</button>
+        <button onclick="regenerateId()" class="btn-neutral" title="Generate New ID">🔄 New ID</button>
+        <div class="divider"></div>
+        <input type="text" id="peerIdInput" placeholder="Enter Friend's ID" autocomplete="off" onkeypress="if(event.key==='Enter') connectToPeer()">
+        <button onclick="connectToPeer()" class="btn-primary">🔗 Connect</button>
+        <div style="font-size: 14px; font-weight: 600;">
+            👥 <span id="connectionCount" style="color: var(--primary);">0</span> Connected
+        </div>
     </div>
 
+    <!-- Main Workspace -->
     <div class="main-container">
-        <!-- Left Column: Canvas -->
-        <div class="card canvas-container">
+        <!-- Left Column: Interactive Whiteboard -->
+        <div class="card">
             <div class="toolbar">
-                <label>🎨 <input type="color" id="colorPicker" value="#4f46e5"></label>
-                <label>📏 <input type="range" id="brushSize" min="1" max="30" value="4"></label>
-                <button onclick="toggleEraser()" id="btnEraser" class="btn-warning">🧽 Eraser</button>
-                <button onclick="clearCanvas()">🗑️ Clear</button>
-                <button onclick="resetZoom()">🔍 Reset View</button>
-                <button onclick="exportPNG()">💾 Save PNG</button>
+                <div class="tool-group">
+                    <button id="btnBrush" class="btn-neutral btn-tool-active" onclick="setTool('brush')" title="Draw">🖌️ Draw</button>
+                    <button id="btnEraser" class="btn-neutral" onclick="setTool('eraser')" title="Eraser">🧽 Eraser</button>
+                    <button id="btnPan" class="btn-neutral" onclick="setTool('pan')" title="Move / Pan Canvas">✋ Move</button>
+                </div>
+
+                <div class="tool-group">
+                    <input type="color" id="colorPicker" class="color-input" value="#4f46e5" title="Stroke Color">
+                    <input type="range" id="brushSize" class="size-slider" min="1" max="36" value="4" title="Brush Size">
+                    <span class="size-label" id="brushSizeLabel">4px</span>
+                </div>
+
+                <div class="tool-group">
+                    <button class="btn-neutral" onclick="zoomBy(0.85)" title="Zoom Out">➖</button>
+                    <span class="zoom-indicator" id="zoomLabel">100%</span>
+                    <button class="btn-neutral" onclick="zoomBy(1.18)" title="Zoom In">➕</button>
+                    <button class="btn-neutral" onclick="resetZoom()" title="Reset View">🔍 Reset</button>
+                </div>
+
+                <div class="tool-group" style="margin-left: auto;">
+                    <button class="btn-danger" onclick="clearCanvas()" title="Clear Whiteboard">🗑️ Clear</button>
+                    <button class="btn-success" onclick="exportPNG()" title="Download PNG">💾 Save</button>
+                </div>
             </div>
+
             <div id="canvasViewport">
                 <canvas id="drawCanvas"></canvas>
             </div>
+
+            <div class="canvas-hint">
+                <span>📱 Touch: 1 finger draw, 2 fingers zoom & pan</span>
+                <span>🖱️ Mouse: Left click/drag draw, Scroll zoom, Right-drag/Move tool pan</span>
+            </div>
         </div>
 
-        <!-- Right Column: Media, Chat, Files -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
-            <div class="card media-container">
+        <!-- Right Column: Video, Chat, File Transfer -->
+        <div class="right-column">
+            <!-- Media Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🎥 Audio, Video & Screen</span>
+                </div>
                 <div class="media-buttons">
                     <button class="btn-success" id="btnAudio" onclick="toggleAudio()">🎙️ Mic</button>
                     <button class="btn-success" id="btnVideo" onclick="toggleVideo()">📹 Cam</button>
                     <button class="btn-primary" id="btnScreen" onclick="toggleScreenShare()">💻 Share Screen</button>
                 </div>
                 <div class="video-grid" id="videoGrid">
-                    <video id="localVideo" autoplay muted playsinline class="flipped"></video>
+                    <div class="video-tile" id="tile-local">
+                        <video id="localVideo" autoplay muted playsinline class="flipped"></video>
+                        <div class="video-placeholder" id="localPlaceholder">
+                            <span style="font-size: 22px;">📷</span>
+                            <span>Camera Off</span>
+                        </div>
+                        <span class="video-label" id="localLabel">You</span>
+                    </div>
                 </div>
             </div>
 
-            <div class="card chat-container">
-                <strong style="display: block; margin-bottom: 10px;">💬 Live Chat</strong>
+            <!-- Live Chat Card -->
+            <div class="card">
+                <div class="card-title"><span>💬 Live Chat</span></div>
                 <div id="chatBox"></div>
                 <div class="chat-input-row">
                     <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendChat()">
-                    <button onclick="sendChat()">Send</button>
+                    <button onclick="sendChat()" class="btn-primary">Send</button>
                 </div>
             </div>
 
-            <div class="card file-container">
-                <strong style="display: block; margin-bottom: 10px;">📁 File Transfer</strong>
-                <div style="display: flex; gap: 10px;">
-                    <input type="file" id="fileInput" style="flex: 1;">
-                    <button onclick="sendFile()">📤 Send</button>
+            <!-- File Transfer Card -->
+            <div class="card">
+                <div class="card-title"><span>📁 File Transfer</span></div>
+                <div class="file-input-row">
+                    <input type="file" id="fileInput">
+                    <button onclick="sendFile()" class="btn-primary">📤 Send</button>
                 </div>
                 <ul id="fileList"></ul>
             </div>
         </div>
     </div>
 
+    <!-- Toast Notification Container -->
+    <div id="toastContainer"></div>
+
     <script>
-        // --- WEBRTC SETUP (Fixed for Edge/Brave) ---
-        let myPermanentId = localStorage.getItem('myP2P_ID') || ('pro-' + Math.random().toString(36).substr(2, 6));
+        /* =========================================================================
+           1. UTILITIES & TOAST NOTIFICATIONS (Zero alert/confirm usage)
+        ========================================================================= */
+        function showToast(message, type = 'info', duration = 3800) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'opacity 0.25s, transform 0.25s';
+                setTimeout(() => toast.remove(), 260);
+            }, duration);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // Show warning banner if opened via file:// or insecure HTTP
+        if (!window.isSecureContext) {
+            document.getElementById('securityBanner').style.display = 'block';
+        }
+
+        /* =========================================================================
+           2. PEERJS / WEBRTC CONNECTION SETUP
+        ========================================================================= */
+        let myPermanentId = localStorage.getItem('myP2P_ID') || ('pro-' + Math.random().toString(36).substring(2, 8));
         localStorage.setItem('myP2P_ID', myPermanentId);
 
         const idDisplay = document.getElementById('myId');
-        idDisplay.innerText = myPermanentId;
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        idDisplay.textContent = myPermanentId;
 
-        // Added Google STUN servers for cross-browser (Edge/Safari) compatibility
-        const peer = new Peer(myPermanentId, {
-            config: {
-                'iceServers': [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:global.stun.twilio.com:3478' }
-                ]
-            }
-        });
+        let peer = null;
+        let connections = [];               // Active DataConnections
+        const outgoingCalls = new Map();    // peerId -> outgoing MediaConnection
+        const incomingCalls = new Map();    // peerId -> incoming MediaConnection
+        const remoteMediaState = new Map(); // peerId -> { hasVideo, hasAudio, isScreen }
 
-        let connections = [];
-        let localStream = new MediaStream();
-        let screenStream = null;
-        let isEraser = false;
-
-        function copyMyId() {
-            navigator.clipboard.writeText(myPermanentId);
-            addSystemMessage("ID Copied to clipboard!");
+        function setStatus(state, text) {
+            statusDot.className = 'status-dot ' + state;
+            statusText.textContent = text;
+            if (state === 'online') idDisplay.style.color = 'var(--success)';
+            else if (state === 'error') idDisplay.style.color = 'var(--danger)';
+            else idDisplay.style.color = 'var(--warning)';
         }
 
-        peer.on('open', (id) => { idDisplay.style.color = "var(--success)"; });
-        peer.on('error', (err) => { alert("Peer Error: " + err.message); });
-        peer.on('connection', (conn) => setupConnection(conn));
-        peer.on('call', (call) => {
-            call.answer(localStream);
-            handleIncomingStream(call);
-        });
+        function initPeer(peerId) {
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+            }
+
+            setStatus('', 'Connecting to signaling server...');
+
+            // Public STUN servers for better cross-browser & NAT traversal
+            peer = new Peer(peerId, {
+                debug: 1,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:global.stun.twilio.com:3478' }
+                    ]
+                }
+            });
+
+            peer.on('open', (id) => {
+                myPermanentId = id;
+                idDisplay.textContent = id;
+                setStatus('online', 'Online & Ready');
+                showToast('Connected! Ready for P2P sharing.', 'success', 2500);
+            });
+
+            peer.on('disconnected', () => {
+                setStatus('error', 'Reconnecting...');
+                showToast('Server se connection toot gaya, reconnect ho raha hai...', 'warning');
+                setTimeout(() => {
+                    if (peer && !peer.destroyed) peer.reconnect();
+                }, 1500);
+            });
+
+            peer.on('error', (err) => {
+                console.error('PeerJS Error:', err);
+                if (err.type === 'unavailable-id') {
+                    setStatus('error', 'ID Already In Use');
+                    showToast('Ye ID kisi aur tab/device me open hai. "New ID" dabayein.', 'error', 5000);
+                } else if (err.type === 'peer-unavailable') {
+                    showToast('Friend ka ID online nahi mila. ID dobara check karein.', 'error', 4000);
+                } else {
+                    setStatus('error', 'Connection Error');
+                    showToast('Peer Error: ' + (err.message || err.type), 'error', 4000);
+                }
+            });
+
+            peer.on('connection', (conn) => {
+                setupConnection(conn);
+            });
+
+            // Handle incoming Audio / Video / Screen calls reliably
+            peer.on('call', (call) => {
+                // Close any stale incoming call from the same peer
+                const prevIncoming = incomingCalls.get(call.peer);
+                if (prevIncoming && prevIncoming !== call) {
+                    try { prevIncoming.close(); } catch (e) {}
+                }
+                incomingCalls.set(call.peer, call);
+
+                // IMPORTANT: Only pass localStream if we actually have active tracks.
+                // Passing an empty MediaStream causes WebRTC SDP failures in many browsers!
+                try {
+                    if (hasActiveLocalTracks()) {
+                        call.answer(localStream);
+                    } else {
+                        call.answer();
+                    }
+                } catch (err) {
+                    console.error('Error answering call:', err);
+                    call.answer();
+                }
+
+                bindCallEvents(call, 'incoming');
+            });
+        }
+
+        function regenerateId() {
+            const newId = 'pro-' + Math.random().toString(36).substring(2, 8);
+            localStorage.setItem('myP2P_ID', newId);
+            myPermanentId = newId;
+            idDisplay.textContent = newId;
+            connections = [];
+            updateConnectionCount();
+            initPeer(newId);
+            showToast('Nayi ID generate ho gayi: ' + newId, 'info');
+        }
+
+        async function copyMyId() {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(myPermanentId);
+                } else {
+                    // Fallback copy method for HTTP / older mobile WebViews
+                    const tempInput = document.createElement('textarea');
+                    tempInput.value = myPermanentId;
+                    tempInput.style.position = 'fixed';
+                    tempInput.style.opacity = '0';
+                    document.body.appendChild(tempInput);
+                    tempInput.focus();
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                }
+                showToast('ID copy ho gayi: ' + myPermanentId, 'success', 2200);
+                addSystemMessage('Your ID copied to clipboard.');
+            } catch (err) {
+                showToast('Copy failed. ID manually select karein.', 'warning');
+            }
+        }
 
         function connectToPeer() {
-            const peerId = document.getElementById('peerIdInput').value.trim();
-            if (!peerId || peerId === myPermanentId) return;
-            setupConnection(peer.connect(peerId, { reliable: true }));
-            document.getElementById('peerIdInput').value = '';
+            const input = document.getElementById('peerIdInput');
+            const targetId = input.value.trim();
+
+            if (!targetId) {
+                showToast("Pehle friend ka ID enter karein.", 'warning');
+                return;
+            }
+            if (targetId === myPermanentId) {
+                showToast("Apni khud ki ID se connect nahi kar sakte.", 'warning');
+                return;
+            }
+            if (!peer || peer.disconnected) {
+                showToast("Abhi server se connect nahi hue hain. Wait karein.", 'error');
+                return;
+            }
+            if (connections.some(c => c.peer === targetId && c.open)) {
+                showToast("Is user se pehle se connected hain!", 'info');
+                return;
+            }
+
+            showToast(`Connecting to ${targetId}...`, 'info', 2200);
+            const conn = peer.connect(targetId, { reliable: true });
+            setupConnection(conn);
+            input.value = '';
         }
 
         function setupConnection(conn) {
             conn.on('open', () => {
-                if (!connections.find(c => c.peer === conn.peer)) {
-                    connections.push(conn);
-                    updateConnectionCount();
-                    addSystemMessage(`User ${conn.peer} joined the workspace.`);
+                // Deduplicate connections for same peer
+                connections = connections.filter(c => c.peer !== conn.peer);
+                connections.push(conn);
+                updateConnectionCount();
+                addSystemMessage(`User ${conn.peer} joined the workspace.`);
+                showToast(`${conn.peer} connected!`, 'success', 2500);
+
+                // 1. Send current whiteboard snapshot to newly joined peer
+                if (hasCanvasContent) {
+                    try {
+                        conn.send({ type: 'canvas-sync', image: canvas.toDataURL('image/png') });
+                    } catch (e) {
+                        console.warn('Canvas sync skipped:', e);
+                    }
+                }
+
+                // 2. Send our current media state & push active media stream to the new peer
+                sendMediaState(conn);
+                if (hasActiveLocalTracks()) {
+                    setTimeout(() => callSinglePeer(conn.peer), 450);
                 }
             });
+
             conn.on('data', (data) => {
-                if (data.type === 'draw') drawLineOnCanvas(data.x0, data.y0, data.x1, data.y1, data.color, data.size, data.isEraser, false);
-                else if (data.type === 'clear') { ctx.clearRect(0, 0, canvas.width, canvas.height); initCanvasBackground(); }
-                else if (data.type === 'chat') receiveChat(data.msg, conn.peer);
-                else if (data.type === 'file-meta') handleFileMeta(data);
-                else if (data.type === 'file-chunk') handleFileChunk(data);
+                if (!data || typeof data !== 'object') return;
+
+                switch (data.type) {
+                    case 'draw':
+                        drawLineOnCanvas(data.x0, data.y0, data.x1, data.y1, data.color, data.size, data.isEraser, false);
+                        break;
+                    case 'clear':
+                        resetCanvasWhite();
+                        addSystemMessage(`${conn.peer} cleared the whiteboard.`);
+                        break;
+                    case 'canvas-sync':
+                        applyCanvasSync(data.image);
+                        break;
+                    case 'chat':
+                        addChatMessage(data.msg, 'peer', conn.peer);
+                        break;
+                    case 'media-state':
+                        handleRemoteMediaState(conn.peer, data);
+                        break;
+                    case 'request-media':
+                        if (hasActiveLocalTracks()) {
+                            callSinglePeer(conn.peer);
+                        }
+                        break;
+                    case 'file-meta':
+                        handleFileMeta(data);
+                        break;
+                    case 'file-chunk':
+                        handleFileChunk(data);
+                        break;
+                }
             });
+
             conn.on('close', () => {
                 connections = connections.filter(c => c.peer !== conn.peer);
                 updateConnectionCount();
+                cleanupPeerMedia(conn.peer);
                 addSystemMessage(`User ${conn.peer} left the workspace.`);
+                showToast(`${conn.peer} disconnected.`, 'info', 2500);
+            });
+
+            conn.on('error', (err) => {
+                console.error('DataConnection error:', err);
+                showToast(`Connection error with ${conn.peer}`, 'error');
             });
         }
 
-        function updateConnectionCount() { document.getElementById('connectionCount').innerText = connections.length; }
-        function broadcast(data) { connections.forEach(conn => { if (conn.open) conn.send(data); }); }
+        function updateConnectionCount() {
+            document.getElementById('connectionCount').textContent = connections.length;
+        }
 
-        // --- MEDIA: AUDIO / VIDEO / SCREEN SHARE ---
+        function broadcast(data) {
+            connections.forEach(conn => {
+                if (conn.open) {
+                    try {
+                        conn.send(data);
+                    } catch (err) {
+                        console.error('Broadcast send error:', err);
+                    }
+                }
+            });
+        }
+
+        /* =========================================================================
+           3. MEDIA MANAGER: MIC, CAMERA & SCREEN SHARE API (Reliable P2P Sync)
+        ========================================================================= */
+        let localStream = new MediaStream();
+        let camTrack = null;
+        let micTrack = null;
+        let screenTrack = null;
+        let isAudioOn = false;
+        let isVideoOn = false;
+        let isScreenSharing = false;
+
+        function hasActiveLocalTracks() {
+            return localStream.getTracks().some(t => t.readyState === 'live');
+        }
+
+        function updateLocalVideoUI() {
+            const videoEl = document.getElementById('localVideo');
+            const placeholder = document.getElementById('localPlaceholder');
+            const label = document.getElementById('localLabel');
+
+            const activeVideoTrack = localStream.getVideoTracks().find(t => t.readyState === 'live');
+
+            if (activeVideoTrack) {
+                videoEl.srcObject = localStream;
+                videoEl.classList.toggle('flipped', !isScreenSharing);
+                videoEl.classList.toggle('screen-video', isScreenSharing);
+                videoEl.play().catch(() => {});
+                placeholder.style.display = 'none';
+                label.textContent = isScreenSharing ? 'You (Screen)' : 'You (Cam)';
+            } else {
+                videoEl.srcObject = null;
+                placeholder.style.display = 'flex';
+                placeholder.innerHTML = isAudioOn
+                    ? '<span style="font-size:22px;">🎙️</span><span>Mic Active</span>'
+                    : '<span style="font-size:22px;">📷</span><span>Camera Off</span>';
+                label.textContent = 'You';
+            }
+        }
+
+        function sendMediaState(targetConn = null) {
+            const payload = {
+                type: 'media-state',
+                hasVideo: isVideoOn || isScreenSharing,
+                hasAudio: isAudioOn,
+                isScreen: isScreenSharing
+            };
+            if (targetConn && targetConn.open) {
+                targetConn.send(payload);
+            } else {
+                broadcast(payload);
+            }
+        }
+
+        // Toggle Microphone
         async function toggleAudio() {
             const btn = document.getElementById('btnAudio');
-            if (localStream.getAudioTracks().length === 0) {
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Mic access ke liye HTTPS ya localhost zaroori hai.', 'error', 4500);
+                return;
+            }
+
+            if (!micTrack || micTrack.readyState === 'ended') {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    localStream.addTrack(stream.getAudioTracks()[0]);
-                    updatePeersWithNewStream();
-                    btn.innerText = "🔇 Mute"; btn.className = "btn-danger";
-                } catch (err) { alert("Mic access denied."); }
+                    micTrack = stream.getAudioTracks()[0];
+                    localStream.addTrack(micTrack);
+                    isAudioOn = true;
+
+                    btn.textContent = '🔇 Mute';
+                    btn.className = 'btn-danger';
+
+                    updateLocalVideoUI();
+                    sendMediaState();
+                    syncMediaWithAllPeers('audio');
+                    showToast('Microphone ON', 'success', 1800);
+                } catch (err) {
+                    console.error('Mic error:', err);
+                    showToast('Mic permission denied ya device available nahi hai.', 'error');
+                }
             } else {
-                const track = localStream.getAudioTracks()[0];
-                track.enabled = !track.enabled;
-                btn.innerText = track.enabled ? "🔇 Mute" : "🎙️ Mic";
-                btn.className = track.enabled ? "btn-danger" : "btn-success";
+                // Smooth mute/unmute without dropping WebRTC call
+                isAudioOn = !isAudioOn;
+                micTrack.enabled = isAudioOn;
+                btn.textContent = isAudioOn ? '🔇 Mute' : '🎙️ Mic';
+                btn.className = isAudioOn ? 'btn-danger' : 'btn-success';
+                updateLocalVideoUI();
+                sendMediaState();
             }
         }
 
+        // Toggle Camera
         async function toggleVideo() {
             const btn = document.getElementById('btnVideo');
-            if (localStream.getVideoTracks().length === 0 || screenStream) {
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Camera access ke liye HTTPS ya localhost zaroori hai.', 'error', 4500);
+                return;
+            }
+
+            if (!isVideoOn) {
                 try {
-                    if(screenStream) stopScreenShare(); // Stop screen if switching to cam
-                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-                    const track = stream.getVideoTracks()[0];
-                    if(localStream.getVideoTracks().length > 0) localStream.removeTrack(localStream.getVideoTracks()[0]);
-                    localStream.addTrack(track);
-                    
-                    const videoEl = document.getElementById('localVideo');
-                    videoEl.srcObject = localStream;
-                    videoEl.classList.add('flipped');
-                    
-                    updatePeersWithNewStream();
-                    btn.innerText = "🚫 Cam Off"; btn.className = "btn-danger";
-                } catch (err) { alert("Camera access denied."); }
-            } else {
-                const track = localStream.getVideoTracks()[0];
-                track.enabled = !track.enabled;
-                btn.innerText = track.enabled ? "🚫 Cam Off" : "📹 Cam";
-                btn.className = track.enabled ? "btn-danger" : "btn-success";
-            }
-        }
+                    // Stop screen share first if currently sharing screen
+                    if (isScreenSharing) {
+                        stopScreenShare(false);
+                    }
 
-        async function toggleScreenShare() {
-            const btn = document.getElementById('btnScreen');
-            if (!screenStream) {
-                try {
-                    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-                    const track = screenStream.getVideoTracks()[0];
-                    
-                    if(localStream.getVideoTracks().length > 0) localStream.removeTrack(localStream.getVideoTracks()[0]);
-                    localStream.addTrack(track);
-                    
-                    const videoEl = document.getElementById('localVideo');
-                    videoEl.srcObject = localStream;
-                    videoEl.classList.remove('flipped'); // Don't mirror screen shares
-                    
-                    updatePeersWithNewStream();
-                    btn.innerText = "🛑 Stop Share"; btn.className = "btn-danger";
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+                    });
 
-                    // Detect when user clicks "Stop sharing" from browser UI
-                    track.onended = () => stopScreenShare();
-                } catch (err) { console.log("Screen share cancelled."); }
-            } else {
-                stopScreenShare();
-            }
-        }
+                    // Remove any previous video track from localStream
+                    localStream.getVideoTracks().forEach(t => {
+                        localStream.removeTrack(t);
+                        t.stop();
+                    });
 
-        function stopScreenShare() {
-            if(screenStream) {
-                screenStream.getTracks().forEach(t => t.stop());
-                localStream.removeTrack(localStream.getVideoTracks()[0]);
-                screenStream = null;
-            }
-            document.getElementById('btnScreen').innerText = "💻 Share Screen";
-            document.getElementById('btnScreen').className = "btn-primary";
-            document.getElementById('btnVideo').innerText = "📹 Cam";
-            document.getElementById('btnVideo').className = "btn-success";
-            document.getElementById('localVideo').srcObject = null;
-            updatePeersWithNewStream();
-        }
+                    camTrack = stream.getVideoTracks()[0];
+                    localStream.addTrack(camTrack);
+                    isVideoOn = true;
 
-        function updatePeersWithNewStream() {
-            connections.forEach(conn => {
-                const call = peer.call(conn.peer, localStream);
-                handleIncomingStream(call);
-            });
-        }
+                    btn.textContent = '🚫 Cam Off';
+                    btn.className = 'btn-danger';
 
-        function handleIncomingStream(call) {
-            call.on('stream', (remoteStream) => {
-                let vid = document.getElementById(call.peer);
-                if (!vid) {
-                    vid = document.createElement('video');
-                    vid.id = call.peer; vid.autoplay = true; vid.playsinline = true;
-                    document.getElementById('videoGrid').appendChild(vid);
+                    updateLocalVideoUI();
+                    sendMediaState();
+                    syncMediaWithAllPeers('video', camTrack);
+                    showToast('Camera ON', 'success', 1800);
+                } catch (err) {
+                    console.error('Camera error:', err);
+                    showToast('Camera start nahi ho paya (Permission check karein).', 'error');
                 }
-                vid.srcObject = remoteStream;
-            });
-            call.on('close', () => {
-                let vid = document.getElementById(call.peer);
-                if (vid) vid.remove();
+            } else {
+                // Stop camera completely so hardware camera light turns OFF
+                if (camTrack) {
+                    localStream.removeTrack(camTrack);
+                    camTrack.stop();
+                    camTrack = null;
+                }
+                isVideoOn = false;
+                btn.textContent = '📹 Cam';
+                btn.className = 'btn-success';
+
+                updateLocalVideoUI();
+                sendMediaState();
+                handleLocalTracksReduced();
+                showToast('Camera OFF', 'info', 1800);
+            }
+        }
+
+        // Screen Share using standard Web API: navigator.mediaDevices.getDisplayMedia()
+        async function toggleScreenShare() {
+            if (isScreenSharing) {
+                stopScreenShare(true);
+                return;
+            }
+
+            // Feature & Secure Context detection
+            if (!window.isSecureContext) {
+                showToast('Screen Share sirf HTTPS ya localhost par kaam karta hai!', 'error', 5000);
+                return;
+            }
+
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+                showToast('Aapka browser Screen Share (getDisplayMedia API) support nahi karta. Desktop Chrome/Edge/Firefox use karein.', 'warning', 5500);
+                return;
+            }
+
+            try {
+                // Standard JS Screen Capture API
+                const displayStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        cursor: 'always',
+                        frameRate: { ideal: 24, max: 30 }
+                    },
+                    audio: false
+                });
+
+                const newScreenTrack = displayStream.getVideoTracks()[0];
+                if (!newScreenTrack) {
+                    showToast('Screen video track nahi mila.', 'error');
+                    return;
+                }
+
+                // If camera was active, stop it cleanly before switching to screen
+                if (camTrack) {
+                    localStream.removeTrack(camTrack);
+                    camTrack.stop();
+                    camTrack = null;
+                    isVideoOn = false;
+                    const camBtn = document.getElementById('btnVideo');
+                    camBtn.textContent = '📹 Cam';
+                    camBtn.className = 'btn-success';
+                }
+
+                // Remove any remaining video tracks and add screen track
+                localStream.getVideoTracks().forEach(t => {
+                    localStream.removeTrack(t);
+                    t.stop();
+                });
+
+                screenTrack = newScreenTrack;
+                localStream.addTrack(screenTrack);
+                isScreenSharing = true;
+
+                const screenBtn = document.getElementById('btnScreen');
+                screenBtn.textContent = '🛑 Stop Share';
+                screenBtn.className = 'btn-danger';
+
+                // Automatically clean up when user clicks browser's native "Stop Sharing" button
+                screenTrack.onended = () => {
+                    stopScreenShare(true);
+                };
+
+                updateLocalVideoUI();
+                sendMediaState();
+                syncMediaWithAllPeers('video', screenTrack);
+                showToast('Screen Sharing shuru ho gayi!', 'success', 2200);
+
+            } catch (err) {
+                if (err.name === 'NotAllowedError') {
+                    showToast('Screen share cancel kar diya gaya.', 'info', 2200);
+                } else {
+                    console.error('Screen share error:', err);
+                    showToast('Screen share error: ' + err.message, 'error', 4000);
+                }
+            }
+        }
+
+        function stopScreenShare(notifyPeers = true) {
+            if (screenTrack) {
+                screenTrack.onended = null;
+                localStream.removeTrack(screenTrack);
+                screenTrack.stop();
+                screenTrack = null;
+            }
+            isScreenSharing = false;
+
+            const screenBtn = document.getElementById('btnScreen');
+            screenBtn.textContent = '💻 Share Screen';
+            screenBtn.className = 'btn-primary';
+
+            updateLocalVideoUI();
+            if (notifyPeers) {
+                sendMediaState();
+                handleLocalTracksReduced();
+                showToast('Screen Sharing band ho gayi.', 'info', 2000);
+            }
+        }
+
+        // Sync new/updated media track with all connected peers reliably
+        function syncMediaWithAllPeers(kind, newTrack = null) {
+            connections.forEach(conn => {
+                if (!conn.open) return;
+
+                // Try seamless RTCRtpSender.replaceTrack() on existing calls first
+                let replaced = false;
+                if (newTrack) {
+                    const outCall = outgoingCalls.get(conn.peer);
+                    const inCall = incomingCalls.get(conn.peer);
+                    const candidateCall = (outCall && outCall.open) ? outCall : (inCall && inCall.open ? inCall : null);
+
+                    if (candidateCall && candidateCall.peerConnection) {
+                        const sender = candidateCall.peerConnection
+                            .getSenders()
+                            .find(s => s.track && s.track.kind === kind);
+
+                        if (sender) {
+                            sender.replaceTrack(newTrack)
+                                .then(() => {
+                                    // Track seamlessly swapped on existing connection
+                                })
+                                .catch(() => {
+                                    // Fallback to fresh call if replaceTrack fails
+                                    callSinglePeer(conn.peer);
+                                });
+                            replaced = true;
+                        }
+                    }
+                }
+
+                // If no existing sender of that kind exists, establish a fresh outgoing call
+                if (!replaced) {
+                    callSinglePeer(conn.peer);
+                }
             });
         }
 
-        // --- CANVAS (WITH ERASER FIX) ---
+        function handleLocalTracksReduced() {
+            if (!hasActiveLocalTracks()) {
+                // Close outgoing calls cleanly when no local tracks remain
+                outgoingCalls.forEach((call) => {
+                    try { call.close(); } catch (e) {}
+                });
+                outgoingCalls.clear();
+            } else {
+                // Still have audio (or video) active -> refresh stream with peers
+                connections.forEach(conn => {
+                    if (conn.open) callSinglePeer(conn.peer);
+                });
+            }
+        }
+
+        function callSinglePeer(peerId) {
+            if (!peer || peer.destroyed || !hasActiveLocalTracks()) return;
+
+            // Close previous outgoing call to this peer to avoid duplicate streams
+            const existing = outgoingCalls.get(peerId);
+            if (existing) {
+                try { existing.close(); } catch (e) {}
+                outgoingCalls.delete(peerId);
+            }
+
+            try {
+                const call = peer.call(peerId, localStream);
+                if (!call) return;
+                outgoingCalls.set(peerId, call);
+                bindCallEvents(call, 'outgoing');
+            } catch (err) {
+                console.error('Error calling peer:', peerId, err);
+            }
+        }
+
+        function bindCallEvents(call, direction) {
+            call.on('stream', (remoteStream) => {
+                // Ignore empty streams (0 tracks)
+                if (!remoteStream || remoteStream.getTracks().length === 0) return;
+                attachRemoteVideo(call.peer, remoteStream);
+            });
+
+            call.on('close', () => {
+                if (direction === 'outgoing' && outgoingCalls.get(call.peer) === call) {
+                    outgoingCalls.delete(call.peer);
+                }
+                if (direction === 'incoming' && incomingCalls.get(call.peer) === call) {
+                    incomingCalls.delete(call.peer);
+                }
+            });
+
+            call.on('error', (err) => {
+                console.error(`Media call (${direction}) error with ${call.peer}:`, err);
+            });
+        }
+
+        function attachRemoteVideo(peerId, remoteStream) {
+            let tile = document.getElementById('tile-' + peerId);
+            if (!tile) {
+                tile = document.createElement('div');
+                tile.className = 'video-tile';
+                tile.id = 'tile-' + peerId;
+
+                const video = document.createElement('video');
+                video.id = 'vid-' + peerId;
+                video.autoplay = true;
+                video.playsInline = true; // Fixed camelCase for iOS/Android mobile browsers
+                video.setAttribute('playsinline', '');
+                video.setAttribute('autoplay', '');
+
+                const placeholder = document.createElement('div');
+                placeholder.className = 'video-placeholder';
+                placeholder.id = 'ph-' + peerId;
+                placeholder.innerHTML = '<span style="font-size:22px;">🎙️</span><span>Audio Only</span>';
+
+                const label = document.createElement('span');
+                label.className = 'video-label';
+                label.id = 'lbl-' + peerId;
+                label.textContent = peerId;
+
+                const fsBtn = document.createElement('button');
+                fsBtn.className = 'video-fs-btn';
+                fsBtn.textContent = '⛶';
+                fsBtn.title = 'Fullscreen';
+                fsBtn.onclick = () => toggleFullscreen(video);
+
+                tile.appendChild(video);
+                tile.appendChild(placeholder);
+                tile.appendChild(label);
+                tile.appendChild(fsBtn);
+                document.getElementById('videoGrid').appendChild(tile);
+            }
+
+            const videoEl = document.getElementById('vid-' + peerId);
+            if (videoEl.srcObject !== remoteStream) {
+                videoEl.srcObject = remoteStream;
+            }
+
+            // Force playback on mobile browsers
+            const playPromise = videoEl.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    showToast(`Tap on ${peerId}'s video to start playback.`, 'info', 3000);
+                    videoEl.onclick = () => videoEl.play().catch(() => {});
+                });
+            }
+
+            const state = remoteMediaState.get(peerId) || {
+                hasVideo: remoteStream.getVideoTracks().length > 0,
+                hasAudio: remoteStream.getAudioTracks().length > 0,
+                isScreen: false
+            };
+            updateRemoteTileUI(peerId, state);
+        }
+
+        function handleRemoteMediaState(peerId, state) {
+            remoteMediaState.set(peerId, state);
+
+            // If remote user turned off everything, remove their video tile cleanly
+            if (!state.hasVideo && !state.hasAudio) {
+                const tile = document.getElementById('tile-' + peerId);
+                if (tile) tile.remove();
+                return;
+            }
+
+            updateRemoteTileUI(peerId, state);
+        }
+
+        function updateRemoteTileUI(peerId, state) {
+            const tile = document.getElementById('tile-' + peerId);
+            if (!tile) return;
+
+            const videoEl = document.getElementById('vid-' + peerId);
+            const placeholder = document.getElementById('ph-' + peerId);
+            const label = document.getElementById('lbl-' + peerId);
+
+            if (state.hasVideo) {
+                placeholder.style.display = 'none';
+                videoEl.classList.toggle('screen-video', !!state.isScreen);
+                label.textContent = state.isScreen ? `${peerId} (Screen)` : peerId;
+            } else {
+                placeholder.style.display = 'flex';
+                label.textContent = `${peerId} (Mic)`;
+            }
+        }
+
+        function cleanupPeerMedia(peerId) {
+            const outCall = outgoingCalls.get(peerId);
+            if (outCall) {
+                try { outCall.close(); } catch (e) {}
+                outgoingCalls.delete(peerId);
+            }
+            const inCall = incomingCalls.get(peerId);
+            if (inCall) {
+                try { inCall.close(); } catch (e) {}
+                incomingCalls.delete(peerId);
+            }
+            remoteMediaState.delete(peerId);
+            const tile = document.getElementById('tile-' + peerId);
+            if (tile) tile.remove();
+        }
+
+        function toggleFullscreen(videoEl) {
+            if (videoEl.requestFullscreen) {
+                videoEl.requestFullscreen().catch(() => {});
+            } else if (videoEl.webkitEnterFullscreen) {
+                videoEl.webkitEnterFullscreen(); // iOS Safari support
+            }
+        }
+
+        /* =========================================================================
+           4. INTERACTIVE WHITEBOARD (Full Touch/Finger, Mouse Double-Click & Drag,
+              Pinch-to-Zoom, Wheel Zoom, Pan)
+        ========================================================================= */
         const viewport = document.getElementById('canvasViewport');
         const canvas = document.getElementById('drawCanvas');
         const ctx = canvas.getContext('2d');
         const colorPicker = document.getElementById('colorPicker');
         const brushSize = document.getElementById('brushSize');
+        const brushSizeLabel = document.getElementById('brushSizeLabel');
+        const zoomLabel = document.getElementById('zoomLabel');
 
-        function initCanvasBackground() {
-            ctx.fillStyle = '#ffffff'; 
+        let currentTool = 'brush'; // 'brush' | 'eraser' | 'pan'
+        let hasCanvasContent = false;
+
+        // Transform state
+        let scale = 1;
+        let panX = 0;
+        let panY = 0;
+        const MIN_SCALE = 0.35;
+        const MAX_SCALE = 4.0;
+
+        // Pointer & Gesture state
+        const activePointers = new Map(); // pointerId -> { x, y }
+        let isDrawing = false;
+        let isPanning = false;
+        let wasPinching = false;
+        let lastDrawX = 0;
+        let lastDrawY = 0;
+        let panStartX = 0;
+        let panStartY = 0;
+        let lastPinchDist = 0;
+        let lastPinchMidX = 0;
+        let lastPinchMidY = 0;
+        let spacePressed = false;
+
+        function resetCanvasWhite() {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            hasCanvasContent = false;
         }
 
-        function initCanvas(w = 2500, h = 2500) {
-            canvas.width = w; canvas.height = h;
-            initCanvasBackground();
+        function initCanvas(w = 2200, h = 1600) {
+            canvas.width = w;
+            canvas.height = h;
+            resetCanvasWhite();
+            updateTransform();
         }
         initCanvas();
 
-        function toggleEraser() {
-            isEraser = !isEraser;
-            const btn = document.getElementById('btnEraser');
-            btn.className = isEraser ? "btn-danger" : "btn-warning";
-            btn.innerText = isEraser ? "🖌️ Draw" : "🧽 Eraser";
+        brushSize.addEventListener('input', () => {
+            brushSizeLabel.textContent = brushSize.value + 'px';
+        });
+
+        function setTool(tool) {
+            currentTool = tool;
+            document.getElementById('btnBrush').classList.toggle('btn-tool-active', tool === 'brush');
+            document.getElementById('btnEraser').classList.toggle('btn-tool-active', tool === 'eraser');
+            document.getElementById('btnPan').classList.toggle('btn-tool-active', tool === 'pan');
+            viewport.classList.toggle('pan-mode', tool === 'pan');
+        }
+
+        function updateTransform() {
+            canvas.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
+            zoomLabel.textContent = Math.round(scale * 100) + '%';
+        }
+
+        function resetZoom() {
+            scale = 1;
+            panX = 0;
+            panY = 0;
+            updateTransform();
+        }
+
+        function zoomAtPoint(factor, clientX, clientY) {
+            const rect = viewport.getBoundingClientRect();
+            const mx = clientX - rect.left;
+            const my = clientY - rect.top;
+
+            const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+            const ratio = newScale / scale;
+
+            panX = mx - (mx - panX) * ratio;
+            panY = my - (my - panY) * ratio;
+            scale = newScale;
+            updateTransform();
+        }
+
+        function zoomBy(factor) {
+            const rect = viewport.getBoundingClientRect();
+            zoomAtPoint(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+
+        function clientToCanvas(clientX, clientY) {
+            const rect = viewport.getBoundingClientRect();
+            return {
+                x: (clientX - rect.left - panX) / scale,
+                y: (clientY - rect.top - panY) / scale
+            };
+        }
+
+        // Prevent native browser interference (double-click selection, context menu, drag)
+        viewport.addEventListener('contextmenu', (e) => e.preventDefault());
+        viewport.addEventListener('dragstart', (e) => e.preventDefault());
+        viewport.addEventListener('selectstart', (e) => e.preventDefault());
+        viewport.addEventListener('dblclick', (e) => e.preventDefault());
+
+        // Extra safeguard against mobile page scrolling / pull-to-refresh while touching canvas
+        viewport.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+        viewport.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+        // Spacebar shortcut for desktop panning
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+                spacePressed = true;
+                viewport.classList.add('pan-mode');
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                spacePressed = false;
+                if (currentTool !== 'pan') viewport.classList.remove('pan-mode');
+            }
+        });
+
+        // Unified Pointer Events: Handles Finger Touch, Apple Pencil/Stylus, Mouse, and Trackpad Double-Tap-Drag seamlessly
+        viewport.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
+
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            // 2-Finger Pinch-to-Zoom & Pan on Touch Devices
+            if (activePointers.size === 2) {
+                isDrawing = false;
+                isPanning = false;
+                wasPinching = true;
+                const pts = Array.from(activePointers.values());
+                lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                lastPinchMidX = (pts[0].x + pts[1].x) / 2;
+                lastPinchMidY = (pts[0].y + pts[1].y) / 2;
+                return;
+            }
+
+            if (activePointers.size > 2) return;
+
+            // Pan mode check: Pan tool selected OR Spacebar held OR Right/Middle mouse button
+            const shouldPan =
+                currentTool === 'pan' ||
+                spacePressed ||
+                (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2));
+
+            if (shouldPan) {
+                isPanning = true;
+                isDrawing = false;
+                panStartX = e.clientX - panX;
+                panStartY = e.clientY - panY;
+                return;
+            }
+
+            // Drawing mode (Left mouse button OR any Touch/Pen contact)
+            if (e.pointerType !== 'mouse' || e.button === 0) {
+                isDrawing = true;
+                isPanning = false;
+                const p = clientToCanvas(e.clientX, e.clientY);
+                lastDrawX = p.x;
+                lastDrawY = p.y;
+
+                // Draw an immediate dot on click / double-click / tap!
+                drawLineOnCanvas(
+                    p.x, p.y, p.x + 0.1, p.y + 0.1,
+                    colorPicker.value,
+                    Number(brushSize.value),
+                    currentTool === 'eraser',
+                    true
+                );
+            }
+        });
+
+        viewport.addEventListener('pointermove', (e) => {
+            if (!activePointers.has(e.pointerId)) return;
+            e.preventDefault();
+
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            // Handle 2-finger pinch zoom + pan
+            if (activePointers.size === 2) {
+                const pts = Array.from(activePointers.values());
+                const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const midX = (pts[0].x + pts[1].x) / 2;
+                const midY = (pts[0].y + pts[1].y) / 2;
+
+                // Pan delta from midpoint movement
+                panX += (midX - lastPinchMidX);
+                panY += (midY - lastPinchMidY);
+
+                // Zoom delta from pinch distance change
+                if (lastPinchDist > 5 && dist > 5) {
+                    zoomAtPoint(dist / lastPinchDist, midX, midY);
+                } else {
+                    updateTransform();
+                }
+
+                lastPinchDist = dist;
+                lastPinchMidX = midX;
+                lastPinchMidY = midY;
+                return;
+            }
+
+            // Avoid drawing stray marks immediately after lifting 1 finger from a 2-finger pinch
+            if (wasPinching) return;
+
+            if (isPanning) {
+                panX = e.clientX - panStartX;
+                panY = e.clientY - panStartY;
+                updateTransform();
+                return;
+            }
+
+            if (isDrawing) {
+                // Use coalesced events if available for ultra-smooth fast strokes
+                const events = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : [e];
+                const list = events.length > 0 ? events : [e];
+
+                for (const ev of list) {
+                    const p = clientToCanvas(ev.clientX, ev.clientY);
+                    drawLineOnCanvas(
+                        lastDrawX, lastDrawY, p.x, p.y,
+                        colorPicker.value,
+                        Number(brushSize.value),
+                        currentTool === 'eraser',
+                        true
+                    );
+                    lastDrawX = p.x;
+                    lastDrawY = p.y;
+                }
+            }
+        });
+
+        function handlePointerEnd(e) {
+            activePointers.delete(e.pointerId);
+            try { viewport.releasePointerCapture(e.pointerId); } catch (err) {}
+
+            if (activePointers.size < 2) {
+                lastPinchDist = 0;
+            }
+            if (activePointers.size === 0) {
+                isDrawing = false;
+                isPanning = false;
+                wasPinching = false;
+            }
+        }
+
+        viewport.addEventListener('pointerup', handlePointerEnd);
+        viewport.addEventListener('pointercancel', handlePointerEnd);
+
+        // Mouse Wheel Zoom (Desktop)
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            zoomAtPoint(factor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        function drawLineOnCanvas(x0, y0, x1, y1, color, size, eraserMode, emit) {
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.strokeStyle = eraserMode ? '#ffffff' : color;
+            ctx.lineWidth = eraserMode ? size * 3 : size;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.closePath();
+
+            hasCanvasContent = true;
+
+            if (emit) {
+                broadcast({
+                    type: 'draw',
+                    x0, y0, x1, y1,
+                    color,
+                    size,
+                    isEraser: eraserMode
+                });
+            }
+        }
+
+        function applyCanvasSync(dataUrl) {
+            const img = new Image();
+            img.onload = () => {
+                ctx.drawImage(img, 0, 0);
+                hasCanvasContent = true;
+            };
+            img.src = dataUrl;
+        }
+
+        function clearCanvas() {
+            resetCanvasWhite();
+            broadcast({ type: 'clear' });
+            showToast('Whiteboard cleared.', 'info', 1800);
         }
 
         function exportPNG() {
             const link = document.createElement('a');
-            link.download = `P2P_Board_${new Date().toLocaleTimeString()}.png`;
-            link.href = canvas.toDataURL("image/png");
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            link.download = `P2P_Board_${stamp}.png`;
+            link.href = canvas.toDataURL('image/png');
             link.click();
+            showToast('Whiteboard PNG saved!', 'success', 2000);
         }
 
-        // Zoom/Pan logic
-        let isDrawing = false, isPanning = false, scale = 1, panX = 0, panY = 0, x = 0, y = 0;
-        function updateTransform() { canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`; }
-        function resetZoom() { scale = 1; panX = 0; panY = 0; updateTransform(); }
-
-        function getPos(e) {
-            const rect = viewport.getBoundingClientRect();
-            let cx = e.clientX, cy = e.clientY;
-            if (e.touches && e.touches.length > 0) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; }
-            return { x: (cx - rect.left - panX) / scale, y: (cy - rect.top - panY) / scale };
-        }
-
-        viewport.addEventListener('mousedown', (e) => { if(e.button!==0) return; isDrawing = true; const p = getPos(e); x=p.x; y=p.y; });
-        viewport.addEventListener('mousemove', (e) => {
-            if (!isDrawing) return;
-            const p = getPos(e);
-            drawLineOnCanvas(x, y, p.x, p.y, colorPicker.value, brushSize.value, isEraser, true);
-            x = p.x; y = p.y;
-        });
-        window.addEventListener('mouseup', () => isDrawing = false);
-
-        function drawLineOnCanvas(x0, y0, x1, y1, color, size, eraserMode, emit) {
-            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-            ctx.strokeStyle = eraserMode ? '#ffffff' : color; 
-            ctx.lineWidth = eraserMode ? size * 3 : size; // Make eraser bigger
-            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-            ctx.stroke(); ctx.closePath();
-            
-            if (emit) broadcast({ type: 'draw', x0: x0, y0: y0, x1: x1, y1: y1, color: color, size: size, isEraser: eraserMode });
-        }
-        function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); initCanvasBackground(); broadcast({ type: 'clear' }); }
-
-        // --- CHAT SYSTEM ---
+        /* =========================================================================
+           5. LIVE CHAT SYSTEM (XSS-Safe)
+        ========================================================================= */
         function sendChat() {
             const input = document.getElementById('chatInput');
             const msg = input.value.trim();
             if (!msg) return;
+
             addChatMessage(msg, 'me', 'You');
-            broadcast({ type: 'chat', msg: msg });
+            broadcast({ type: 'chat', msg });
             input.value = '';
         }
-        function receiveChat(msg, peerId) { addChatMessage(msg, 'peer', peerId); }
-        
-        function addChatMessage(msg, type, name = '') {
+
+        function addChatMessage(msg, type, senderName = '') {
             const box = document.getElementById('chatBox');
             const div = document.createElement('div');
-            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             div.className = `chat-msg ${type}`;
-            div.innerHTML = `<strong>${name}</strong> <span style="font-size:10px; color:#999;">${time}</span><br> ${msg}`;
+
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const meta = document.createElement('div');
+            meta.className = 'chat-meta';
+            const strong = document.createElement('strong');
+            strong.textContent = senderName;
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = ' • ' + time;
+            meta.appendChild(strong);
+            meta.appendChild(timeSpan);
+
+            // Use textContent to completely prevent HTML/XSS injection
+            const body = document.createElement('div');
+            body.textContent = msg;
+
+            div.appendChild(meta);
+            div.appendChild(body);
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
+
         function addSystemMessage(msg) {
             const box = document.getElementById('chatBox');
             const div = document.createElement('div');
-            div.className = `chat-msg system`; div.innerText = msg;
-            box.appendChild(div); box.scrollTop = box.scrollHeight;
+            div.className = 'chat-msg system';
+            div.textContent = msg;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
         }
 
-        // --- FIXED FILE TRANSFER (Paced Chunking to prevent crash) ---
-        const CHUNK_SIZE = 64 * 1024; // 64KB
-        let fileReceiveBuffer = {};
+        /* =========================================================================
+           6. FIXED FILE TRANSFER (16KB Chunks + Backpressure Control + No Null Crash)
+        ========================================================================= */
+        const CHUNK_SIZE = 16 * 1024; // 16KB safe WebRTC SCTP chunk size
+        const fileReceiveBuffer = {};
+
+        async function waitForBufferDrain() {
+            const maxBuffered = 256 * 1024; // 256KB threshold
+            while (connections.some(c => c.open && c.dataChannel && c.dataChannel.bufferedAmount > maxBuffered)) {
+                await new Promise(resolve => setTimeout(resolve, 20));
+            }
+        }
 
         async function sendFile() {
             const fileInput = document.getElementById('fileInput');
             const file = fileInput.files[0];
-            if (!file) return alert("Select a file first.");
-            if (connections.length === 0) return alert("Connect to a peer first.");
 
-            const fileId = Date.now().toString(36);
-            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
-            const li = addFileProgress(file.name, fileId, true);
+            if (!file) {
+                showToast('Pehle koi file select karein.', 'warning');
+                return;
+            }
+            if (connections.length === 0) {
+                showToast('File bhejne ke liye pehle kisi friend se connect karein.', 'warning');
+                return;
+            }
 
-            broadcast({ type: 'file-meta', fileId: fileId, fileName: file.name, fileType: file.type, fileSize: file.size, totalChunks: totalChunks });
+            const fileId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+            const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+            const li = addFileProgress(file.name, file.size, fileId, true);
 
-            const reader = new FileReader();
-            let chunkIndex = 0;
+            broadcast({
+                type: 'file-meta',
+                fileId,
+                fileName: file.name,
+                fileType: file.type || 'application/octet-stream',
+                fileSize: file.size,
+                totalChunks
+            });
 
-            // Paced reader to prevent Data Channel Buffer Overflow
-            const readAndSendChunk = async () => {
-                const start = chunkIndex * CHUNK_SIZE;
-                const end = Math.min(start + CHUNK_SIZE, file.size);
-                
-                const chunk = await new Promise(resolve => {
-                    reader.onload = (e) => resolve(e.target.result);
-                    reader.readAsArrayBuffer(file.slice(start, end));
-                });
-
-                broadcast({ type: 'file-chunk', fileId: fileId, chunkIndex: chunkIndex, data: chunk });
-                chunkIndex++;
-                updateProgress(fileId, chunkIndex / totalChunks);
-
-                if (chunkIndex < totalChunks) {
-                    // Small delay to let WebRTC buffer breathe
-                    setTimeout(readAndSendChunk, 15); 
-                } else {
-                    li.querySelector('a').innerHTML = `✅ Sent: ${file.name}`;
-                }
-            };
-            
-            readAndSendChunk();
             fileInput.value = '';
+
+            try {
+                for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+                    await waitForBufferDrain();
+
+                    const start = chunkIndex * CHUNK_SIZE;
+                    const end = Math.min(start + CHUNK_SIZE, file.size);
+                    const buffer = await file.slice(start, end).arrayBuffer();
+
+                    broadcast({
+                        type: 'file-chunk',
+                        fileId,
+                        chunkIndex,
+                        data: buffer
+                    });
+
+                    updateProgress(fileId, (chunkIndex + 1) / totalChunks);
+                }
+
+                // Fixed bug: target .file-status instead of non-existent <a> tag
+                const statusEl = li.querySelector('.file-status');
+                if (statusEl) {
+                    statusEl.textContent = `✅ Sent: ${file.name} (${formatBytes(file.size)})`;
+                }
+                showToast(`File sent: ${file.name}`, 'success', 2500);
+            } catch (err) {
+                console.error('File transfer failed:', err);
+                const statusEl = li.querySelector('.file-status');
+                if (statusEl) statusEl.textContent = `❌ Failed: ${file.name}`;
+                showToast('File transfer fail ho gaya.', 'error');
+            }
         }
 
         function handleFileMeta(data) {
             fileReceiveBuffer[data.fileId] = {
                 chunks: new Array(data.totalChunks),
-                received: 0, fileName: data.fileName, fileType: data.fileType, totalChunks: data.totalChunks
+                received: 0,
+                fileName: data.fileName,
+                fileType: data.fileType,
+                fileSize: data.fileSize,
+                totalChunks: data.totalChunks
             };
-            addFileProgress(data.fileName, data.fileId, false);
+            addFileProgress(data.fileName, data.fileSize, data.fileId, false);
         }
 
         function handleFileChunk(data) {
             const buf = fileReceiveBuffer[data.fileId];
             if (!buf) return;
+
             buf.chunks[data.chunkIndex] = data.data;
             buf.received++;
             updateProgress(data.fileId, buf.received / buf.totalChunks);
@@ -460,25 +1919,52 @@
                 const blob = new Blob(buf.chunks, { type: buf.fileType });
                 const url = URL.createObjectURL(blob);
                 const li = document.getElementById('prog-' + data.fileId);
-                li.innerHTML = `<a href="${url}" download="${buf.fileName}">⬇️ Click to Download: ${buf.fileName}</a>`;
+
+                if (li) {
+                    li.innerHTML = '';
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = buf.fileName;
+                    link.textContent = `⬇️ Download: ${buf.fileName} (${formatBytes(buf.fileSize)})`;
+                    li.appendChild(link);
+                }
+
+                showToast(`File received: ${buf.fileName}`, 'success', 3000);
                 delete fileReceiveBuffer[data.fileId];
             }
         }
 
-        function addFileProgress(fileName, fileId, isMe) {
+        function addFileProgress(fileName, fileSize, fileId, isMe) {
             const list = document.getElementById('fileList');
             const li = document.createElement('li');
             li.id = 'prog-' + fileId;
-            li.innerHTML = `<div>${isMe ? '📤 Sending' : '📥 Receiving'}: ${fileName}</div>
-                            <div class="progress"><div class="progress-bar" id="bar-${fileId}"></div></div>`;
+
+            const statusDiv = document.createElement('div');
+            statusDiv.className = 'file-status';
+            statusDiv.textContent = `${isMe ? '📤 Sending' : '📥 Receiving'}: ${fileName} (${formatBytes(fileSize)})`;
+
+            const progWrap = document.createElement('div');
+            progWrap.className = 'progress';
+            const bar = document.createElement('div');
+            bar.className = 'progress-bar';
+            bar.id = 'bar-' + fileId;
+
+            progWrap.appendChild(bar);
+            li.appendChild(statusDiv);
+            li.appendChild(progWrap);
             list.prepend(li);
             return li;
         }
 
-        function updateProgress(fileId, percent) {
+        function updateProgress(fileId, ratio) {
             const bar = document.getElementById('bar-' + fileId);
-            if (bar) bar.style.width = (percent * 100) + '%';
+            if (bar) {
+                bar.style.width = Math.min(100, Math.round(ratio * 100)) + '%';
+            }
         }
+
+        // Start PeerJS on load
+        initPeer(myPermanentId);
     </script>
 </body>
 </html>
