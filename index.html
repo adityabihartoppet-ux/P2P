@@ -996,7 +996,7 @@
 
     <!-- Security Notice if opened via file:// or plain HTTP -->
     <div id="securityBanner" class="security-banner">
-        ⚠️ <strong>Note:</strong> Ye page secure context (HTTPS / localhost) ke bina open hai. Browser security ki wajah se <strong>Mic, Camera aur Screen Share</strong> sirf <code>https://</code> ya <code>localhost</code> par kaam karte hain.
+        ⚠️ <strong>Note:</strong> This page is not running in a secure context (HTTPS / localhost). Due to browser security restrictions, <strong>Mic, Camera, and Screen Share</strong> only work over <code>https://</code> or <code>localhost</code>.
     </div>
 
     <!-- Connection Controls -->
@@ -1178,9 +1178,9 @@
     <!-- 1. Username Onboarding / Edit Modal -->
     <div class="modal-backdrop" id="nameModal">
         <div class="modal-card">
-            <h3 id="nameModalTitle">👋 Welcome! Apna Naam Batayein</h3>
-            <p id="nameModalDesc">Ye naam chat, video call aur live whiteboard cursor par aapke friends ko dikhega. Aap ise baad me kabhi bhi change kar sakte hain.</p>
-            <input type="text" id="nameModalInput" style="width:100%;" maxlength="24" placeholder="Enter your name (e.g. Rahul)" onkeypress="if(event.key==='Enter') saveUserName()">
+            <h3 id="nameModalTitle">👋 Welcome! Enter Your Name</h3>
+            <p id="nameModalDesc">This display name will be visible to your friends in chat, video calls, and live whiteboard cursors. You can change it anytime later.</p>
+            <input type="text" id="nameModalInput" style="width:100%;" maxlength="24" placeholder="Enter your name (e.g. Alex)" onkeypress="if(event.key==='Enter') saveUserName()">
             <div class="modal-actions">
                 <button id="btnCancelName" class="btn-neutral" onclick="closeModal('nameModal')">Cancel</button>
                 <button class="btn-primary" onclick="saveUserName()">💾 Save Name</button>
@@ -1192,7 +1192,7 @@
     <div class="modal-backdrop" id="qrModal" onclick="if(event.target===this) closeModal('qrModal')">
         <div class="modal-card" style="text-align:center;">
             <h3>📱 Scan to Join Instantly</h3>
-            <p>Apne friend ko ye QR code scan karne ko bolein ya niche diya gaya invite link bhejein — wo automatically connect ho jayega!</p>
+            <p>Ask your friend to scan this QR code or share the invite link below — they will connect automatically!</p>
             <div id="qrContainer"></div>
             <input type="text" id="inviteUrlField" class="invite-url-box" readonly onclick="this.select()">
             <div class="modal-actions" style="justify-content:center;">
@@ -1206,7 +1206,7 @@
     <div class="modal-backdrop" id="turnModal" onclick="if(event.target===this) closeModal('turnModal')">
         <div class="modal-card">
             <h3>⚙️ Network & TURN Relay</h3>
-            <p>Public STUN + Free OpenRelay TURN pehle se active hai (alag networks/mobile data ke liye). Agar aapko apna custom Metered/Twilio TURN server use karna ho toh niche fill karein:</p>
+            <p>Public STUN + Free OpenRelay TURN servers are already active (for cross-network / mobile data connections). If you want to use your own custom Metered or Twilio TURN server, enter it below:</p>
             <div style="display:flex; flex-direction:column; gap:8px;">
                 <input type="text" id="turnUrlInput" placeholder="TURN URL (e.g. turn:global.relay.metered.ca:443)">
                 <input type="text" id="turnUserInput" placeholder="TURN Username (optional)">
@@ -1282,15 +1282,26 @@
             document.getElementById('securityBanner').style.display = 'block';
         }
 
+        // Safe localStorage wrappers to prevent crashes in restricted environments
+        function safeStorageGet(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function safeStorageSet(key, val) {
+            try { localStorage.setItem(key, val); } catch (e) {}
+        }
+        function safeStorageRemove(key) {
+            try { localStorage.removeItem(key); } catch (e) {}
+        }
+
         // Dark Mode Persistence
-        let isDarkMode = localStorage.getItem('myP2P_Theme') === 'dark';
+        let isDarkMode = safeStorageGet('myP2P_Theme') === 'dark';
         function applyTheme() {
             document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
             document.getElementById('btnTheme').textContent = isDarkMode ? '☀️' : '🌙';
         }
         function toggleTheme() {
             isDarkMode = !isDarkMode;
-            localStorage.setItem('myP2P_Theme', isDarkMode ? 'dark' : 'light');
+            safeStorageSet('myP2P_Theme', isDarkMode ? 'dark' : 'light');
             applyTheme();
         }
         applyTheme();
@@ -1327,9 +1338,9 @@
         /* =========================================================================
            2. USER PROFILE (Ask Name Once -> Save in localStorage -> Editable Anytime)
         ========================================================================= */
-        let myDisplayName = (localStorage.getItem('myP2P_Name') || '').trim();
-        let myPermanentId = localStorage.getItem('myP2P_ID') || ('pro-' + Math.random().toString(36).substring(2, 8));
-        localStorage.setItem('myP2P_ID', myPermanentId);
+        let myDisplayName = (safeStorageGet('myP2P_Name') || '').trim();
+        let myPermanentId = safeStorageGet('myP2P_ID') || ('pro-' + Math.random().toString(36).substring(2, 8));
+        safeStorageSet('myP2P_ID', myPermanentId);
 
         const peerNames = new Map(); // peerId -> displayName
 
@@ -1348,7 +1359,7 @@
             const title = document.getElementById('nameModalTitle');
             const cancelBtn = document.getElementById('btnCancelName');
 
-            title.textContent = isFirstTime ? '👋 Welcome! Apna Naam Batayein' : '✏️ Change Your Display Name';
+            title.textContent = isFirstTime ? '👋 Welcome! Enter Your Name' : '✏️ Change Your Display Name';
             cancelBtn.style.display = isFirstTime ? 'none' : 'inline-flex';
             input.value = myDisplayName;
             openModal('nameModal');
@@ -1359,12 +1370,12 @@
             const input = document.getElementById('nameModalInput');
             const val = input.value.trim();
             if (!val) {
-                showToast('Please apna naam enter karein.', 'warning');
+                showToast('Please enter your name.', 'warning');
                 input.focus();
                 return;
             }
             myDisplayName = val.slice(0, 24);
-            localStorage.setItem('myP2P_Name', myDisplayName);
+            safeStorageSet('myP2P_Name', myDisplayName);
             updateMyNameUI();
             closeModal('nameModal');
             showToast(`Display name set: ${myDisplayName}`, 'success', 2200);
@@ -1376,7 +1387,7 @@
         /* =========================================================================
            3. PRIVACY GATE, TURN SERVERS, INVITE LINK/QR & GROUP AUTO-MESH
         ========================================================================= */
-        let askPermissionMode = localStorage.getItem('myP2P_AskPerm') !== 'false'; // Default ON for privacy
+        let askPermissionMode = safeStorageGet('myP2P_AskPerm') !== 'false'; // Default ON for privacy
         const approvedPeers = new Set();     // Explicitly approved peers
         const initiatedPeers = new Set();    // Peers we clicked Connect to
         const meshExpectedPeers = new Set(); // Peers introduced by an already approved peer
@@ -1390,12 +1401,12 @@
 
         function togglePrivacyMode() {
             askPermissionMode = !askPermissionMode;
-            localStorage.setItem('myP2P_AskPerm', String(askPermissionMode));
+            safeStorageSet('myP2P_AskPerm', String(askPermissionMode));
             updatePrivacyButtonUI();
             showToast(
                 askPermissionMode
-                    ? 'Privacy ON: Naye user ko Allow/Decline popup aayega.'
-                    : 'Auto-Join ON: Koi bhi ID se directly join kar sakta hai.',
+                    ? 'Privacy ON: You will get an Allow/Decline prompt for new peers.'
+                    : 'Auto-Join ON: Anyone with your UID can join directly.',
                 'info', 2800
             );
         }
@@ -1405,17 +1416,10 @@
         function getIceServers() {
             const servers = [
                 { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' },
                 { urls: 'stun:global.stun.twilio.com:3478' },
-                { urls: 'stun:stun.relay.metered.ca:80' },
                 // Free public OpenRelay TURN servers for cross-network / mobile CGNAT traversal
                 {
                     urls: 'turn:openrelay.metered.ca:80',
-                    username: 'openrelayproject',
-                    credential: 'openrelayproject'
-                },
-                {
-                    urls: 'turn:openrelay.metered.ca:443',
                     username: 'openrelayproject',
                     credential: 'openrelayproject'
                 },
@@ -1427,7 +1431,7 @@
             ];
 
             try {
-                const custom = JSON.parse(localStorage.getItem('myP2P_CustomTURN') || 'null');
+                const custom = JSON.parse(safeStorageGet('myP2P_CustomTURN') || 'null');
                 if (custom && custom.urls) {
                     const entry = { urls: custom.urls };
                     if (custom.username) entry.username = custom.username;
@@ -1441,7 +1445,7 @@
 
         function openTurnModal() {
             try {
-                const custom = JSON.parse(localStorage.getItem('myP2P_CustomTURN') || 'null');
+                const custom = JSON.parse(safeStorageGet('myP2P_CustomTURN') || 'null');
                 document.getElementById('turnUrlInput').value = custom?.urls || '';
                 document.getElementById('turnUserInput').value = custom?.username || '';
                 document.getElementById('turnPassInput').value = custom?.credential || '';
@@ -1454,9 +1458,9 @@
             const username = document.getElementById('turnUserInput').value.trim();
             const credential = document.getElementById('turnPassInput').value.trim();
             if (urls) {
-                localStorage.setItem('myP2P_CustomTURN', JSON.stringify({ urls, username, credential }));
+                safeStorageSet('myP2P_CustomTURN', JSON.stringify({ urls, username, credential }));
             } else {
-                localStorage.removeItem('myP2P_CustomTURN');
+                safeStorageRemove('myP2P_CustomTURN');
             }
             closeModal('turnModal');
             initPeer(myPermanentId);
@@ -1464,7 +1468,7 @@
         }
 
         function resetTurnSettings() {
-            localStorage.removeItem('myP2P_CustomTURN');
+            safeStorageRemove('myP2P_CustomTURN');
             document.getElementById('turnUrlInput').value = '';
             document.getElementById('turnUserInput').value = '';
             document.getElementById('turnPassInput').value = '';
@@ -1487,17 +1491,17 @@
         function copyMyId() {
             copyTextToClipboard(myPermanentId)
                 .then(() => showToast('UID copied: ' + myPermanentId, 'success', 2000))
-                .catch(() => showToast('Copy failed. UID manually select karein.', 'warning'));
+                .catch(() => showToast('Copy failed. Please select and copy your UID manually.', 'warning'));
         }
 
         function copyInviteLink() {
             const link = getInviteUrl();
             copyTextToClipboard(link)
                 .then(() => {
-                    showToast('Invite Link copied! Friend ko bhejein.', 'success', 2500);
+                    showToast('Invite link copied! Share it with your friend.', 'success', 2500);
                     addSystemMessage('Auto-join invite link copied.');
                 })
-                .catch(() => showToast('Copy failed. QR modal se link copy karein.', 'warning'));
+                .catch(() => showToast('Copy failed. Please copy the link from the QR modal.', 'warning'));
         }
 
         function openQrModal() {
@@ -1516,7 +1520,7 @@
                     correctLevel: QRCode.CorrectLevel.M
                 });
             } else {
-                qrBox.innerHTML = '<div style="padding:16px; color:#64748b; font-size:12px;">QR library offline hai — niche se Invite Link copy karein.</div>';
+                qrBox.innerHTML = '<div style="padding:16px; color:#64748b; font-size:12px;">QR library is unavailable — please copy the invite link below.</div>';
             }
             openModal('qrModal');
         }
@@ -1530,6 +1534,7 @@
         idDisplay.textContent = myPermanentId;
 
         let peer = null;
+        let peerConnectTimer = null;
         let connections = [];
         const outgoingCalls = new Map();
         const incomingCalls = new Map();
@@ -1548,6 +1553,13 @@
         }
 
         function initPeer(peerId) {
+            clearTimeout(peerConnectTimer);
+            if (typeof Peer === 'undefined') {
+                setStatus('error', 'PeerJS Failed');
+                showToast('Could not load PeerJS library. Please check your internet connection.', 'error', 5000);
+                return;
+            }
+
             if (peer) {
                 try { peer.destroy(); } catch (e) {}
             }
@@ -1558,11 +1570,21 @@
                 config: { iceServers: getIceServers() }
             });
 
+            // Auto-retry if signaling server takes too long to respond
+            peerConnectTimer = setTimeout(() => {
+                if (peer && !peer.open && !peer.destroyed) {
+                    setStatus('error', 'Retrying...');
+                    showToast('Signaling server is slow to respond. Retrying connection...', 'warning', 3200);
+                    try { peer.reconnect(); } catch (e) { initPeer(peerId); }
+                }
+            }, 12000);
+
             peer.on('open', (id) => {
+                clearTimeout(peerConnectTimer);
                 myPermanentId = id;
                 idDisplay.textContent = id;
                 setStatus('online', 'Online');
-                showToast('Online! Ready to collaborate.', 'success', 2200);
+                showToast('Online! Ready to connect.', 'success', 2200);
 
                 // Auto-join from ?join=UID invite link
                 if (pendingAutoJoinId && pendingAutoJoinId !== myPermanentId) {
@@ -1586,12 +1608,13 @@
             });
 
             peer.on('error', (err) => {
+                clearTimeout(peerConnectTimer);
                 console.error('PeerJS Error:', err);
                 if (err.type === 'unavailable-id') {
                     setStatus('error', 'UID In Use');
-                    showToast('Ye UID kisi aur tab/device me open hai. "🔄 New" dabayein.', 'error', 5000);
+                    showToast('This UID is already in use in another tab or device. Click "🔄 New" to generate a new one.', 'error', 5000);
                 } else if (err.type === 'peer-unavailable') {
-                    showToast('Friend online nahi mila. UID check karein.', 'error', 3800);
+                    showToast('Peer not found or offline. Please double-check the UID.', 'error', 3800);
                 } else {
                     setStatus('error', 'Error');
                     showToast('Peer Error: ' + (err.message || err.type), 'error', 3800);
@@ -1633,14 +1656,14 @@
 
         function regenerateId() {
             const newId = 'pro-' + Math.random().toString(36).substring(2, 8);
-            localStorage.setItem('myP2P_ID', newId);
+            safeStorageSet('myP2P_ID', newId);
             myPermanentId = newId;
             idDisplay.textContent = newId;
             connections = [];
             approvedPeers.clear();
             updateConnectionCount();
             initPeer(newId);
-            showToast('Nayi UID generate ho gayi: ' + newId, 'info');
+            showToast('New UID generated: ' + newId, 'info');
         }
 
         function connectToPeer(explicitId = null, viaMesh = false) {
@@ -1648,19 +1671,19 @@
             const targetId = (explicitId || input.value).trim();
 
             if (!targetId) {
-                showToast("Friend ka UID enter karein.", 'warning');
+                showToast("Please enter your friend's UID.", 'warning');
                 return;
             }
             if (targetId === myPermanentId) {
-                showToast("Apni khud ki UID se connect nahi kar sakte.", 'warning');
+                showToast("You cannot connect to your own UID.", 'warning');
                 return;
             }
-            if (!peer || peer.disconnected) {
-                showToast("Server se connect hone ka wait karein.", 'error');
+            if (!peer || !peer.open || peer.disconnected) {
+                showToast("Please wait until you are connected to the server.", 'error');
                 return;
             }
             if (connections.some(c => c.peer === targetId && c.open)) {
-                if (!viaMesh) showToast("Is friend se pehle se connected hain!", 'info');
+                if (!viaMesh) showToast("You are already connected to this peer!", 'info');
                 return;
             }
 
@@ -1683,7 +1706,7 @@
             conn.on('open', () => {
                 conn.send({ type: 'hello', name: myDisplayName || 'Guest', viaMesh });
                 if (!viaMesh) {
-                    showToast(`Join request bheji gayi (${conn.peer}). Approval ka wait karein...`, 'info', 3000);
+                    showToast(`Join request sent to ${conn.peer}. Waiting for approval...`, 'info', 3000);
                 }
             });
 
@@ -1691,7 +1714,7 @@
                 if (!data || typeof data !== 'object') return;
 
                 if (data.type === 'rejected') {
-                    showToast(`${data.name || conn.peer} ne aapki join request decline kar di.`, 'error', 4500);
+                    showToast(`${data.name || conn.peer} declined your join request.`, 'error', 4500);
                     approvedPeers.delete(conn.peer);
                     initiatedPeers.delete(conn.peer);
                     try { conn.close(); } catch (e) {}
@@ -1736,33 +1759,38 @@
                 approvedPeers.has(conn.peer) ||
                 meshExpectedPeers.has(conn.peer);
 
-            if (isTrusted) {
-                conn.on('open', () => {
-                    approveIncomingConnection(conn, requesterName);
-                });
-                if (conn.open) {
-                    approveIncomingConnection(conn, requesterName);
+            // Bind a single unified set of listeners to prevent duplicate message handling
+            conn._p2pBound = true;
+            conn.on('data', (data) => {
+                if (data && data.type === 'hello' && data.name) {
+                    peerNames.set(conn.peer, String(data.name).slice(0, 24));
+                    const titleEl = document.getElementById('req-name-' + conn.peer);
+                    if (titleEl) titleEl.textContent = `👤 ${peerNames.get(conn.peer)} wants to join`;
                 }
+                if (approvedPeers.has(conn.peer)) {
+                    handlePeerData(conn, data);
+                }
+            });
+            conn.on('close', () => {
+                pendingConns.delete(conn.peer);
+                removeRequestCard(conn.peer);
+                handleConnectionClose(conn);
+            });
+            conn.on('error', (err) => console.error('Incoming conn error:', err));
+
+            const onChannelReady = () => {
+                if (isTrusted) {
+                    approveIncomingConnection(conn, getPeerLabel(conn.peer));
+                } else {
+                    pendingConns.set(conn.peer, conn);
+                    showRequestCard(conn.peer, getPeerLabel(conn.peer));
+                }
+            };
+
+            if (conn.open) {
+                onChannelReady();
             } else {
-                // Hold connection in pending queue until host clicks Allow / Decline
-                pendingConns.set(conn.peer, conn);
-                conn.on('data', (data) => {
-                    if (data && data.type === 'hello' && data.name) {
-                        peerNames.set(conn.peer, String(data.name).slice(0, 24));
-                        const titleEl = document.getElementById('req-name-' + conn.peer);
-                        if (titleEl) titleEl.textContent = `👤 ${peerNames.get(conn.peer)} wants to join`;
-                    }
-                    // Ignore all other data until approved
-                    if (approvedPeers.has(conn.peer)) {
-                        handlePeerData(conn, data);
-                    }
-                });
-                conn.on('close', () => {
-                    pendingConns.delete(conn.peer);
-                    removeRequestCard(conn.peer);
-                    handleConnectionClose(conn);
-                });
-                showRequestCard(conn.peer, requesterName);
+                conn.on('open', onChannelReady);
             }
         }
 
@@ -2094,7 +2122,7 @@
         async function toggleAudio() {
             const btn = document.getElementById('btnAudio');
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showToast('Mic ke liye HTTPS ya localhost zaroori hai.', 'error', 4200);
+                showToast('Microphone access requires HTTPS or localhost.', 'error', 4200);
                 return;
             }
 
@@ -2128,7 +2156,7 @@
         async function toggleVideo() {
             const btn = document.getElementById('btnVideo');
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showToast('Camera ke liye HTTPS ya localhost zaroori hai.', 'error', 4200);
+                showToast('Camera access requires HTTPS or localhost.', 'error', 4200);
                 return;
             }
 
@@ -2151,7 +2179,7 @@
                     syncMediaWithAllPeers('video', camTrack);
                     showToast('Camera ON', 'success', 1600);
                 } catch (err) {
-                    showToast('Camera start nahi ho paya (Permission check karein).', 'error');
+                    showToast('Could not start camera. Please check browser permissions.', 'error');
                 }
             } else {
                 if (camTrack) {
@@ -2172,7 +2200,7 @@
         // Mobile Front / Back Camera Switch
         async function flipCamera() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showToast('Camera switch ke liye HTTPS zaroori hai.', 'error');
+                showToast('Camera switching requires HTTPS or localhost.', 'error');
                 return;
             }
             const nextMode = currentFacingMode === 'user' ? 'environment' : 'user';
@@ -2194,7 +2222,7 @@
                 syncMediaWithAllPeers('video', camTrack);
                 showToast(nextMode === 'environment' ? '📷 Back Camera Active' : '🤳 Front Camera Active', 'success', 1800);
             } catch (err) {
-                showToast('Second camera is device par available nahi hai.', 'warning');
+                showToast('No secondary camera is available on this device.', 'warning');
                 // Re-open original camera if possible
                 try {
                     const fallback = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -2212,11 +2240,11 @@
                 return;
             }
             if (!window.isSecureContext) {
-                showToast('Screen Share sirf HTTPS ya localhost par kaam karta hai!', 'error', 4800);
+                showToast('Screen sharing only works over HTTPS or localhost.', 'error', 4800);
                 return;
             }
             if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-                showToast('Ye browser Screen Share API support nahi karta (Desktop Chrome/Edge/Firefox use karein).', 'warning', 5200);
+                showToast('This browser does not support Screen Share (please use Desktop Chrome, Edge, or Firefox).', 'warning', 5200);
                 return;
             }
 
@@ -2230,7 +2258,7 @@
 
                 const vTrack = displayStream.getVideoTracks()[0];
                 if (!vTrack) {
-                    showToast('Screen video track nahi mila.', 'error');
+                    showToast('No screen video track was found.', 'error');
                     return;
                 }
 
@@ -2271,7 +2299,7 @@
                 );
             } catch (err) {
                 if (err.name === 'NotAllowedError') {
-                    showToast('Screen share cancel kar diya gaya.', 'info', 2000);
+                    showToast('Screen sharing was cancelled.', 'info', 2000);
                 } else {
                     showToast('Screen share error: ' + err.message, 'error');
                 }
@@ -2545,6 +2573,9 @@
         // Pending Text Placement Coordinates
         let textAnchorX = 0, textAnchorY = 0;
 
+        // Live Remote Cursors Map (initialized before initCanvas/updateTransform to avoid TDZ crash)
+        const remoteCursors = new Map(); // peerId -> { el, x, y, timer }
+
         function resetCanvasWhite() {
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2600,7 +2631,6 @@
             updateHistoryButtons();
             updateTransform();
         }
-        initCanvas();
 
         brushSize.addEventListener('input', () => {
             brushSizeLabel.textContent = brushSize.value + 'px';
@@ -3034,7 +3064,7 @@
                     const y = Math.max(10, center.y - h / 2);
 
                     drawImageOnCanvas(compressedUrl, x, y, w, h, true);
-                    showToast('Image board par add ho gayi!', 'success', 2000);
+                    showToast('Image added to the whiteboard!', 'success', 2000);
                 };
                 img.src = ev.target.result;
             };
@@ -3055,8 +3085,6 @@
         }
 
         // Live Remote Cursors
-        const remoteCursors = new Map(); // peerId -> { el, x, y, timer }
-
         function updateRemoteCursor(peerId, cx, cy, name, color) {
             let entry = remoteCursors.get(peerId);
             if (!entry) {
@@ -3196,8 +3224,8 @@
             const fileInput = document.getElementById('fileInput');
             const file = fileInput.files[0];
 
-            if (!file) { showToast('Pehle koi file select karein.', 'warning'); return; }
-            if (connections.length === 0) { showToast('Pehle kisi friend se connect karein.', 'warning'); return; }
+            if (!file) { showToast('Please select a file first.', 'warning'); return; }
+            if (connections.length === 0) { showToast('Please connect to a peer first.', 'warning'); return; }
 
             const fileId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
             const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
@@ -3231,7 +3259,7 @@
             } catch (err) {
                 const statusEl = li.querySelector('.file-status');
                 if (statusEl) statusEl.textContent = `❌ Failed: ${file.name}`;
-                showToast('File transfer fail ho gaya.', 'error');
+                showToast('File transfer failed.', 'error');
             }
         }
 
@@ -3306,12 +3334,29 @@
         /* =========================================================================
            9. BOOTSTRAP APP
         ========================================================================= */
+        function startPeerWithFallback() {
+            if (typeof Peer !== 'undefined') {
+                initPeer(myPermanentId);
+                return;
+            }
+            // Fallback CDN if unpkg is unreachable or blocked
+            const fallback = document.createElement('script');
+            fallback.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js';
+            fallback.onload = () => initPeer(myPermanentId);
+            fallback.onerror = () => {
+                setStatus('error', 'PeerJS Failed');
+                showToast('Failed to load PeerJS from CDN. Please check your internet connection.', 'error', 5000);
+            };
+            document.head.appendChild(fallback);
+        }
+
+        initCanvas();
         updateMyNameUI();
         if (!myDisplayName) {
             // Ask user for their name once on first visit
             openNameModal(true);
         }
-        initPeer(myPermanentId);
+        startPeerWithFallback();
     </script>
 </body>
 </html>
